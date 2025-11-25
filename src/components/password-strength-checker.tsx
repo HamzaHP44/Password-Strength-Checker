@@ -27,9 +27,10 @@ export function PasswordStrengthChecker() {
   const [aiResult, setAiResult] =
     React.useState<EvaluatePasswordStrengthOutput | null>(null);
   const { toast } = useToast();
+  const [cooldown, setCooldown] = React.useState(false);
 
   const handleEvaluate = async () => {
-    if (isLoading) return;
+    if (isLoading || cooldown) return;
 
     setIsLoading(true);
     setAiResult(null);
@@ -37,6 +38,8 @@ export function PasswordStrengthChecker() {
     try {
       const result = await evaluatePasswordStrength({ password });
       setAiResult(result);
+      setCooldown(true);
+      setTimeout(() => setCooldown(false), 10000); // 10-second cooldown
     } catch (error) {
       console.error('Error evaluating password:', error);
       toast({
@@ -123,11 +126,11 @@ export function PasswordStrengthChecker() {
           </div>
           <Button
             onClick={handleEvaluate}
-            disabled={isLoading || !allChecksMet}
+            disabled={isLoading || !allChecksMet || cooldown}
             className="h-12"
           >
             {isLoading ? null : <Sparkles className="mr-2 h-4 w-4" />}
-            {isLoading ? 'Evaluating...' : 'Evaluate'}
+            {isLoading ? 'Evaluating...' : cooldown ? 'On Cooldown' : 'Evaluate'}
           </Button>
         </div>
 
