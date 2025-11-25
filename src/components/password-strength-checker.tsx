@@ -59,7 +59,7 @@ export function PasswordStrengthChecker() {
       } else {
         setAiResult(null);
       }
-    }, 500); // 500ms debounce
+    }, 1000); // 1000ms debounce
 
     return () => {
       clearTimeout(handler);
