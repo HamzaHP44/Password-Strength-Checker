@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck, Sparkles } from 'lucide-react';
 import {
   evaluatePasswordStrength,
   type EvaluatePasswordStrengthOutput,
@@ -38,33 +38,32 @@ export function PasswordStrengthChecker() {
     };
   }, [password]);
 
-  React.useEffect(() => {
-    const handler = setTimeout(async () => {
-      if (password && Object.values(checks).every(Boolean)) {
-        setIsLoading(true);
-        try {
-          const result = await evaluatePasswordStrength({ password });
-          setAiResult(result);
-        } catch (error) {
-          console.error('Error evaluating password:', error);
-          toast({
-            title: 'Evaluation Error',
-            description:
-              'Could not evaluate password strength. Please try again.',
-            variant: 'destructive',
-          });
-        } finally {
-          setIsLoading(false);
-        }
-      } else {
-        setAiResult(null);
-      }
-    }, 1000); // 1000ms debounce
-
-    return () => {
-      clearTimeout(handler);
-    };
-  }, [password, checks, toast]);
+  const handleEvaluate = async () => {
+    if (!password || !Object.values(checks).every(Boolean)) {
+      toast({
+        title: 'Incomplete Password',
+        description:
+          'Please ensure your password meets all the criteria before evaluating.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    setIsLoading(true);
+    setAiResult(null);
+    try {
+      const result = await evaluatePasswordStrength({ password });
+      setAiResult(result);
+    } catch (error) {
+      console.error('Error evaluating password:', error);
+      toast({
+        title: 'Evaluation Error',
+        description: 'Could not evaluate password strength. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const togglePasswordVisibility = () => {
     setIsPasswordVisible((prev) => !prev);
@@ -90,35 +89,45 @@ export function PasswordStrengthChecker() {
               Password Strength Checker
             </CardTitle>
             <CardDescription>
-              Enter a password to evaluate its strength with AI.
+              Enter a password to evaluate its strength.
             </CardDescription>
           </div>
         </div>
       </CardHeader>
       <CardContent>
-        <div className="relative">
-          <Input
-            type={isPasswordVisible ? 'text' : 'password'}
-            placeholder="Enter your password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="pr-12 text-lg h-12"
-          />
+        <div className="flex gap-2">
+          <div className="relative flex-grow">
+            <Input
+              type={isPasswordVisible ? 'text' : 'password'}
+              placeholder="Enter your password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="pr-12 text-lg h-12"
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="absolute top-1/2 right-2 -translate-y-1/2 h-8 w-8"
+              onClick={togglePasswordVisibility}
+              aria-label={
+                isPasswordVisible ? 'Hide password' : 'Show password'
+              }
+            >
+              {isPasswordVisible ? (
+                <EyeOff className="h-5 w-5" />
+              ) : (
+                <Eye className="h-5 w-5" />
+              )}
+            </Button>
+          </div>
           <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="absolute top-1/2 right-2 -translate-y-1/2 h-8 w-8"
-            onClick={togglePasswordVisibility}
-            aria-label={
-              isPasswordVisible ? 'Hide password' : 'Show password'
-            }
+            onClick={handleEvaluate}
+            disabled={isLoading || !Object.values(checks).every(Boolean)}
+            className="h-12"
           >
-            {isPasswordVisible ? (
-              <EyeOff className="h-5 w-5" />
-            ) : (
-              <Eye className="h-5 w-5" />
-            )}
+            <Sparkles className="mr-2 h-4 w-4" />
+            Evaluate
           </Button>
         </div>
 
