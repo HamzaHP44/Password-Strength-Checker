@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Eye, EyeOff, ShieldCheck, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck, Sparkles, Loader2 } from 'lucide-react';
 import {
   evaluatePasswordStrength,
   type EvaluatePasswordStrengthOutput,
@@ -27,18 +27,23 @@ export function PasswordStrengthChecker() {
   const [aiResult, setAiResult] =
     React.useState<EvaluatePasswordStrengthOutput | null>(null);
   const { toast } = useToast();
-  const [cooldown, setCooldown] = React.useState(false);
+  const [cooldown, setCooldown] = React.useState(0);
+
+  React.useEffect(() => {
+    if (cooldown > 0) {
+      const timer = setTimeout(() => setCooldown(cooldown - 1), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [cooldown]);
 
   const handleEvaluate = async () => {
-    if (isLoading || cooldown) return;
+    if (isLoading || cooldown > 0) return;
 
     setIsLoading(true);
 
     try {
       const result = await evaluatePasswordStrength({ password });
       setAiResult(result);
-      setCooldown(true);
-      setTimeout(() => setCooldown(false), 10000); // 10-second cooldown
     } catch (error) {
       console.error('Error evaluating password:', error);
       toast({
@@ -49,6 +54,7 @@ export function PasswordStrengthChecker() {
       });
     } finally {
       setIsLoading(false);
+      setCooldown(10); // Start 10-second cooldown
     }
   };
 
@@ -125,11 +131,19 @@ export function PasswordStrengthChecker() {
           </div>
           <Button
             onClick={handleEvaluate}
-            disabled={isLoading || !allChecksMet || cooldown}
-            className="h-12"
+            disabled={isLoading || !allChecksMet || cooldown > 0}
+            className="h-12 w-32"
           >
-            {isLoading ? null : <Sparkles className="mr-2 h-4 w-4" />}
-            {isLoading ? 'Evaluating...' : cooldown ? 'On Cooldown' : 'Evaluate'}
+            {isLoading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : cooldown > 0 ? (
+              `Wait (${cooldown}s)`
+            ) : (
+              <>
+                <Sparkles className="mr-2 h-4 w-4" />
+                Evaluate
+              </>
+            )}
           </Button>
         </div>
 
