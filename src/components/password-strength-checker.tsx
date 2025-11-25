@@ -11,52 +11,15 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Eye, EyeOff, ShieldCheck, Sparkles, Loader2 } from 'lucide-react';
-import {
-  evaluatePasswordStrength,
-  type EvaluatePasswordStrengthOutput,
-} from '@/ai/flows/evaluate-password-strength';
+import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { PasswordStrengthMeter } from '@/components/password-strength-meter';
 import { PasswordChecklist } from '@/components/password-checklist';
-import { useToast } from '@/hooks/use-toast';
+
+type Strength = 'weak' | 'medium' | 'strong' | null;
 
 export function PasswordStrengthChecker() {
   const [password, setPassword] = React.useState('');
   const [isPasswordVisible, setIsPasswordVisible] = React.useState(false);
-  const [isLoading, setIsLoading] = React.useState(false);
-  const [aiResult, setAiResult] =
-    React.useState<EvaluatePasswordStrengthOutput | null>(null);
-  const { toast } = useToast();
-  const [cooldown, setCooldown] = React.useState(0);
-
-  React.useEffect(() => {
-    if (cooldown > 0) {
-      const timer = setTimeout(() => setCooldown(cooldown - 1), 1000);
-      return () => clearTimeout(timer);
-    }
-  }, [cooldown]);
-
-  const handleEvaluate = async () => {
-    if (isLoading || cooldown > 0) return;
-
-    setIsLoading(true);
-
-    try {
-      const result = await evaluatePasswordStrength({ password });
-      setAiResult(result);
-    } catch (error) {
-      console.error('Error evaluating password:', error);
-      toast({
-        title: 'Evaluation Error',
-        description:
-          'Could not evaluate password strength. The service may be temporarily unavailable.',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsLoading(false);
-      setCooldown(10); // Start 10-second cooldown
-    }
-  };
 
   const checks = React.useMemo(() => {
     return {
@@ -68,21 +31,35 @@ export function PasswordStrengthChecker() {
     };
   }, [password]);
 
-  const allChecksMet = React.useMemo(() => Object.values(checks).every(Boolean), [checks]);
+  const { strength, score } = React.useMemo(() => {
+    let satisfiedChecks = 0;
+    for (const key in checks) {
+      if (checks[key as keyof typeof checks]) {
+        satisfiedChecks++;
+      }
+    }
+    
+    let score = (satisfiedChecks / Object.keys(checks).length) * 100;
+    let strength: Strength = null;
+
+    if (password.length === 0) {
+      score = 0;
+      strength = null;
+    } else if (score < 50) {
+      strength = 'weak';
+    } else if (score < 100) {
+      strength = 'medium';
+    } else {
+      strength = 'strong';
+    }
+    
+    return { strength, score };
+
+  }, [password, checks]);
 
   const togglePasswordVisibility = () => {
     setIsPasswordVisible((prev) => !prev);
   };
-
-  const overallScore = React.useMemo(() => {
-    if (!aiResult) return 0;
-    return (
-      (aiResult.lengthScore +
-        aiResult.characterDiversityScore +
-        aiResult.patternScore) /
-      3
-    );
-  }, [aiResult]);
 
   return (
     <Card className="w-full max-w-2xl shadow-2xl">
@@ -100,16 +77,12 @@ export function PasswordStrengthChecker() {
         </div>
       </CardHeader>
       <CardContent>
-        <div className="flex gap-2">
-          <div className="relative flex-grow">
+        <div className="relative">
             <Input
               type={isPasswordVisible ? 'text' : 'password'}
               placeholder="Enter your password"
               value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                setAiResult(null);
-              }}
+              onChange={(e) => setPassword(e.target.value)}
               className="pr-12 text-lg h-12"
             />
             <Button
@@ -128,41 +101,22 @@ export function PasswordStrengthChecker() {
                 <Eye className="h-5 w-5" />
               )}
             </Button>
-          </div>
-          <Button
-            onClick={handleEvaluate}
-            disabled={isLoading || !allChecksMet || cooldown > 0}
-            className="h-12 w-32"
-          >
-            {isLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : cooldown > 0 ? (
-              `Wait (${cooldown}s)`
-            ) : (
-              <>
-                <Sparkles className="mr-2 h-4 w-4" />
-                Evaluate
-              </>
-            )}
-          </Button>
         </div>
 
         <PasswordStrengthMeter
-          strength={aiResult?.strength.toLowerCase() ?? null}
-          score={overallScore}
-          isLoading={isLoading}
+          strength={strength}
+          score={score}
+          isLoading={false}
         />
 
         <PasswordChecklist checks={checks} />
       </CardContent>
-      {aiResult && (
-        <CardFooter>
+       <CardFooter>
           <div className="text-sm text-muted-foreground w-full bg-muted/50 p-4 rounded-lg border">
-            <p className="font-semibold text-foreground mb-1">AI Feedback:</p>
-            <p>{aiResult.justification}</p>
+            <p className="font-semibold text-foreground mb-1">How is strength calculated?</p>
+            <p>Strength is determined by how many of the basic criteria your password meets. A stronger password is longer and contains a mix of uppercase letters, lowercase letters, numbers, and special characters.</p>
           </div>
         </CardFooter>
-      )}
     </Card>
   );
 }
