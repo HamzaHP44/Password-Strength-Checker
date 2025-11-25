@@ -38,8 +38,10 @@ export function PasswordStrengthChecker() {
     };
   }, [password]);
 
+  const allChecksMet = React.useMemo(() => Object.values(checks).every(Boolean), [checks]);
+
   const handleEvaluate = async () => {
-    if (!password || !Object.values(checks).every(Boolean)) {
+    if (!password || !allChecksMet) {
       toast({
         title: 'Incomplete Password',
         description:
@@ -101,7 +103,10 @@ export function PasswordStrengthChecker() {
               type={isPasswordVisible ? 'text' : 'password'}
               placeholder="Enter your password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setAiResult(null);
+              }}
               className="pr-12 text-lg h-12"
             />
             <Button
@@ -123,7 +128,7 @@ export function PasswordStrengthChecker() {
           </div>
           <Button
             onClick={handleEvaluate}
-            disabled={isLoading || !Object.values(checks).every(Boolean)}
+            disabled={isLoading || !allChecksMet}
             className="h-12"
           >
             <Sparkles className="mr-2 h-4 w-4" />
