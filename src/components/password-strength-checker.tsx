@@ -31,16 +31,6 @@ export function PasswordStrengthChecker() {
   const handleEvaluate = async () => {
     if (isLoading) return;
 
-    if (!password || !allChecksMet) {
-      toast({
-        title: 'Incomplete Password',
-        description:
-          'Please ensure your password meets all the criteria before evaluating.',
-        variant: 'destructive',
-      });
-      return;
-    }
-    
     setIsLoading(true);
     setAiResult(null);
 
