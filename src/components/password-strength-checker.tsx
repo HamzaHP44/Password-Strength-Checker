@@ -33,7 +33,6 @@ export function PasswordStrengthChecker() {
     if (isLoading || cooldown) return;
 
     setIsLoading(true);
-    setAiResult(null);
 
     try {
       const result = await evaluatePasswordStrength({ password });
